@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111f">
+  <title>NEXTRON | Smart Car Control</title>
+  <style>
+    :root { color-scheme: dark; --bg:#07111f; --panel:#101f33; --line:#203653; --blue:#38a7ff; --muted:#9db1c9; }
+    * { box-sizing:border-box }
+    body { margin:0; font-family:Arial, sans-serif; background:radial-gradient(circle at top,#102c4b,var(--bg) 58%); color:#f4f8ff; min-height:100vh; }
+    header { padding:24px 18px; text-align:center; border-bottom:1px solid var(--line); background:#081525cc; }
+    header h1 { margin:0; font-size:clamp(30px,7vw,46px); letter-spacing:5px; color:var(--blue); }
+    header p { margin:8px 0 0; color:var(--muted); font-size:12px; letter-spacing:2px; }
+    main { width:min(920px, calc(100% - 28px)); margin:24px auto 48px; display:grid; gap:16px; }
+    .card { background:linear-gradient(145deg,#13263d,#0d192a); border:1px solid var(--line); border-radius:16px; padding:18px; box-shadow:0 12px 30px #0003; }
+    h2 { margin:0 0 14px; font-size:18px; }
+    .camera { min-height:190px; aspect-ratio:16/9; display:grid; place-items:center; background:#050b13; border:1px dashed #36516f; border-radius:12px; color:var(--muted); overflow:hidden; }
+    .camera video { width:100%; height:100%; object-fit:cover; display:none; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    button { border:0; border-radius:10px; padding:12px 16px; color:#06111e; background:var(--blue); font-weight:700; cursor:pointer; }
+    button.secondary { color:#eaf4ff; background:#263d59; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .metric { padding:13px; background:#091727; border:1px solid var(--line); border-radius:10px; min-width:0; }
+    .metric small { display:block; color:var(--muted); margin-bottom:7px; }
+    .metric strong { font-size:clamp(15px,3vw,20px); overflow-wrap:anywhere; }
+    .status { color:var(--muted); font-size:14px; margin:12px 0 0; }
+    .pill { display:inline-block; padding:6px 10px; border-radius:99px; background:#263d59; color:#d8eaff; font-size:12px; }
+    a { color:var(--blue); }
+    footer { text-align:center; color:#8197b2; padding:0 16px 28px; font-size:12px; }
+    @media(max-width:520px){ .grid{grid-template-columns:1fr} main{margin-top:16px} }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>NEXTRON ⚡</h1>
+    <p>NEXT GENERATION ELECTRONICS · SMART CAR PROJECT</p>
+  </header>
+  <main>
+    <section class="card">
+      <h2>📷 Mobile camera preview</h2>
+      <div class="camera" id="cameraBox">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <span id="cameraPlaceholder">Camera is not started</span>
+      </div>
+      <div class="actions">
+        <button id="startCamera">Start camera</button>
+        <button id="stopCamera" class="secondary" disabled>Stop camera</button>
+      </div>
+      <p class="status" id="cameraStatus">Camera permission will be requested only when you press Start camera.</p>
+    </section>
+    <section class="card">
+      <h2>📍 Live GPS location</h2>
+      <div class="grid">
+        <div class="metric"><small>LATITUDE</small><strong id="latitude">--</strong></div>
+        <div class="metric"><small>LONGITUDE</small><strong id="longitude">--</strong></div>
+        <div class="metric"><small>ACCURACY</small><strong id="accuracy">--</strong></div>
+        <div class="metric"><small>GPS STATUS</small><strong id="gpsStatus">Not started</strong></div>
+      </div>
+      <div class="actions">
+        <button id="startGps">Start GPS</button>
+        <button id="stopGps" class="secondary" disabled>Stop GPS</button>
+        <button id="openMap" class="secondary" disabled>Open map</button>
+      </div>
+      <p class="status" id="gpsMessage">GPS works on HTTPS or localhost. Allow location permission when Chrome asks.</p>
+    </section>
+    <section class="card">
+      <h2>🚗 Controller connection</h2>
+      <span class="pill">ESP8266: Not connected</span>
+      <p class="status">The controller is not connected yet. We'll add Wi-Fi communication after the mobile camera and GPS tests.</p>
+    </section>
+  </main>
+  <footer>NEXTRON · Prototype dashboard · Use camera and location permissions only when needed.</footer>
+<script>
+  let watchId = null;
+  let cameraStream = null;
+  let latestPosition = null;
+  const byId = id => document.getElementById(id);
+
+  byId('startGps').addEventListener('click', () => {
+    if (!('geolocation' in navigator)) {
+      byId('gpsStatus').textContent = 'Unavailable';
+      byId('gpsMessage').textContent = 'This browser does not support geolocation.';
+      return;
+    }
+    if (!window.isSecureContext) {
+      byId('gpsStatus').textContent = 'Needs HTTPS';
+      byId('gpsMessage').textContent = 'Open this page using its GitHub Pages HTTPS address to use GPS.';
+      return;
+    }
+    if (watchId !== null) return;
+    byId('gpsStatus').textContent = 'Searching…';
+    byId('gpsMessage').textContent = 'Waiting for a location fix. Keep Location turned on.';
+    watchId = navigator.geolocation.watchPosition(position => {
+      latestPosition = position;
+      byId('latitude').textContent = position.coords.latitude.toFixed(6);
+      byId('longitude').textContent = position.coords.longitude.toFixed(6);
+      byId('accuracy').textContent = Math.round(position.coords.accuracy) + ' m';
+      byId('gpsStatus').textContent = 'Live';
+      byId('gpsMessage').textContent = 'Last update: ' + new Date(position.timestamp).toLocaleTimeString();
+      byId('openMap').disabled = false;
+    }, error => {
+      byId('gpsStatus').textContent = 'Error';
+      const messages = {
+        1: 'Location permission denied. Allow location access for this site in Chrome settings.',
+        2: 'Location unavailable. Check phone Location/GPS and try outdoors.',
+        3: 'Location request timed out. Try again.'
+      };
+      byId('gpsMessage').textContent = messages[error.code] || error.message;
+    }, { enableHighAccuracy:true, maximumAge:1000, timeout:20000 });
+    byId('startGps').disabled = true;
+    byId('stopGps').disabled = false;
+  });
+
+  byId('stopGps').addEventListener('click', () => {
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+    byId('gpsStatus').textContent = 'Stopped';
+    byId('startGps').disabled = false;
+    byId('stopGps').disabled = true;
+  });
+
+  byId('openMap').addEventListener('click', () => {
+    if (!latestPosition) return;
+    const { latitude, longitude } = latestPosition.coords;
+    window.open('https://www.google.com/maps?q=' + latitude + ',' + longitude, '_blank', 'noopener');
+  });
+
+  byId('startCamera').addEventListener('click', async () => {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      byId('cameraStatus').textContent = 'Camera needs HTTPS and a supported browser.';
+      return;
+    }
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' } }, audio:false });
+      byId('cameraVideo').srcObject = cameraStream;
+      byId('cameraVideo').style.display = 'block';
+      byId('cameraPlaceholder').style.display = 'none';
+      byId('cameraStatus').textContent = 'Camera is running on this device.';
+      byId('startCamera').disabled = true;
+      byId('stopCamera').disabled = false;
+    } catch (error) {
+      byId('cameraStatus').textContent = 'Camera could not start: ' + error.message;
+    }
+  });
+
+  byId('stopCamera').addEventListener('click', () => {
+    if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+    byId('cameraVideo').srcObject = null;
+    byId('cameraVideo').style.display = 'none';
+    byId('cameraPlaceholder').style.display = 'block';
+    byId('cameraStatus').textContent = 'Camera stopped.';
+    byId('startCamera').disabled = false;
+    byId('stopCamera').disabled = true;
+  });
+</script>
+</body>
+</html>
