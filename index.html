@@ -29,6 +29,24 @@
     .pill { display:inline-block; padding:6px 10px; border-radius:99px; background:#263d59; color:#d8eaff; font-size:12px; }
     a { color:var(--blue); }
     footer { text-align:center; color:#8197b2; padding:0 16px 28px; font-size:12px; }
+
+    .map-wrap{overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#0a1726}
+    .map-wrap svg{display:block;width:100%;height:auto}
+    .map-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:14px}
+    .map-controls label{display:grid;gap:7px;color:var(--muted);font-size:13px;flex:1;min-width:180px}
+    select{width:100%;padding:12px;border-radius:10px;border:1px solid #36516f;color:#f4f8ff;background:#091727}
+    .map-status{color:var(--muted);font-size:14px;margin:12px 0 0}
+    .map-legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted);font-size:12px;margin-top:10px}
+    .legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+    .place{fill:#152d47;stroke:#70baff;stroke-width:2}
+    .place-text{fill:#f4f8ff;font:bold 13px Arial,sans-serif;text-anchor:middle}
+    .parking{fill:#102b25;stroke:#46d7a0;stroke-width:2}
+    .parking-text{fill:#baf8df;font:10px Arial,sans-serif;text-anchor:middle}
+    .road{fill:none;stroke:#354b63;stroke-width:42;stroke-linecap:round;stroke-linejoin:round}
+    .road-line{fill:none;stroke:#a8b8c9;stroke-width:2;stroke-dasharray:10 12}
+    .obstacle{fill:#5a2630;stroke:#ff7585;stroke-width:2}
+    .car-marker{transition:transform 1.2s ease}
+
     @media(max-width:520px){ .grid{grid-template-columns:1fr} main{margin-top:16px} }
   </style>
 </head>
@@ -65,10 +83,45 @@
       </div>
       <p class="status" id="gpsMessage">GPS works on HTTPS or localhost. Allow location permission when Chrome asks.</p>
     </section>
+
+    <section class="card">
+      <h2>🗺️ NEXTRON demo map</h2>
+      <div class="map-wrap">
+        <svg viewBox="0 0 720 440" role="img" aria-label="School, house, office, hospital and park with parking">
+          <rect width="720" height="440" fill="#0a1726"/>
+          <path class="road" d="M55 220 H665 M360 55 V385 M55 95 H665 M55 345 H665"/>
+          <path class="road-line" d="M55 220 H665 M360 55 V385 M55 95 H665 M55 345 H665"/>
+          <rect class="place" x="65" y="25" width="115" height="48" rx="9"/><text class="place-text" x="122" y="54">SCHOOL</text>
+          <rect class="parking" x="190" y="29" width="58" height="40" rx="5"/><text class="parking-text" x="219" y="52">PARKING</text>
+          <rect class="place" x="485" y="25" width="105" height="48" rx="9"/><text class="place-text" x="537" y="54">HOUSE</text>
+          <rect class="parking" x="600" y="29" width="58" height="40" rx="5"/><text class="parking-text" x="629" y="52">PARKING</text>
+          <rect class="place" x="65" y="365" width="115" height="48" rx="9"/><text class="place-text" x="122" y="394">OFFICE</text>
+          <rect class="parking" x="190" y="369" width="58" height="40" rx="5"/><text class="parking-text" x="219" y="392">PARKING</text>
+          <rect class="place" x="485" y="365" width="105" height="48" rx="9"/><text class="place-text" x="537" y="394">HOSPITAL</text>
+          <rect class="parking" x="600" y="369" width="58" height="40" rx="5"/><text class="parking-text" x="629" y="392">PARKING</text>
+          <rect class="place" x="300" y="165" width="120" height="48" rx="9"/><text class="place-text" x="360" y="194">PARK</text>
+          <rect class="parking" x="300" y="225" width="120" height="30" rx="5"/><text class="parking-text" x="360" y="244">PARK PARKING</text>
+          <rect class="obstacle" x="265" y="285" width="190" height="48" rx="8"/><text x="360" y="301" fill="#ffd7dc" font-size="10" text-anchor="middle">OBSTACLE AREA</text>
+          <g transform="translate(290 307)"><rect width="34" height="15" rx="5" fill="#ffbd69"/><circle cx="8" cy="15" r="4" fill="#101820"/><circle cx="26" cy="15" r="4" fill="#101820"/></g>
+          <g transform="translate(345 307)"><rect width="34" height="15" rx="5" fill="#ffbd69"/><circle cx="8" cy="15" r="4" fill="#101820"/><circle cx="26" cy="15" r="4" fill="#101820"/></g>
+          <g transform="translate(400 307)"><rect width="34" height="15" rx="5" fill="#ffbd69"/><circle cx="8" cy="15" r="4" fill="#101820"/><circle cx="26" cy="15" r="4" fill="#101820"/></g>
+          <g id="demoCar" class="car-marker" transform="translate(342 205)"><rect x="-15" y="-9" width="30" height="18" rx="6" fill="#38a7ff" stroke="#eaf6ff" stroke-width="2"/><rect x="-7" y="-6" width="14" height="12" rx="3" fill="#d8efff"/><circle cx="-9" cy="9" r="3" fill="#07111f"/><circle cx="9" cy="9" r="3" fill="#07111f"/></g>
+        </svg>
+      </div>
+      <div class="map-legend"><span><i class="legend-dot" style="background:#70baff"></i>Places</span><span><i class="legend-dot" style="background:#46d7a0"></i>Parking</span><span><i class="legend-dot" style="background:#ff7585"></i>Obstacles</span><span><i class="legend-dot" style="background:#38a7ff"></i>Demo car</span></div>
+      <div class="map-controls">
+        <label for="destinationSelect">Choose destination
+          <select id="destinationSelect"><option value="school">School</option><option value="house">House</option><option value="office">Office</option><option value="hospital">Hospital</option><option value="park">Park</option></select>
+        </label>
+        <button id="setDestination">Set destination</button><button id="resetCar" class="secondary">Reset demo car</button>
+      </div>
+      <p class="map-status" id="mapStatus">Choose a place and press Set destination. This is a visual map simulation only; it does not drive the physical car yet.</p>
+    </section>
+
     <section class="card">
       <h2>🚗 Controller connection</h2>
-      <span class="pill">ESP8266: Not connected</span>
-      <p class="status">The controller is not connected yet. We'll add Wi-Fi communication after the mobile camera and GPS tests.</p>
+      <span class="pill">ESP32: Not connected</span>
+      <p class="status">ESP32 is not connected yet. The map is a visual demo; physical movement control will be added after Wi-Fi communication and safety testing.</p>
     </section>
   </main>
   <footer>NEXTRON · Prototype dashboard · Use camera and location permissions only when needed.</footer>
@@ -155,6 +208,24 @@
     byId('startCamera').disabled = false;
     byId('stopCamera').disabled = true;
   });
+
+  const parkingSpots = {
+    school:{x:219,y:49,label:'School parking'},
+    house:{x:629,y:49,label:'House parking'},
+    office:{x:219,y:389,label:'Office parking'},
+    hospital:{x:629,y:389,label:'Hospital parking'},
+    park:{x:360,y:240,label:'Park parking'}
+  };
+  byId('setDestination').addEventListener('click', () => {
+    const spot = parkingSpots[byId('destinationSelect').value];
+    byId('demoCar').setAttribute('transform','translate('+spot.x+' '+spot.y+')');
+    byId('mapStatus').textContent='Demo route complete: car reached '+spot.label+'. This does not control the physical ESP32 car yet.';
+  });
+  byId('resetCar').addEventListener('click', () => {
+    byId('demoCar').setAttribute('transform','translate(342 205)');
+    byId('mapStatus').textContent='Demo car reset. Choose a place and press Set destination.';
+  });
+
 </script>
 </body>
 </html>
